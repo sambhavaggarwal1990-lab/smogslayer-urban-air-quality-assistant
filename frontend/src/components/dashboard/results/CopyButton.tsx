@@ -4,6 +4,9 @@ import { useState } from "react";
 import type { Plan } from "@/lib/api";
 import { FOCUS_RING } from "../styles";
 
+/** How long the button says "Copied!" before going back to "Copy summary". */
+const COPIED_MESSAGE_MS = 3000;
+
 /** Copies a one-paragraph summary of the plan so it can be pasted into a chat. */
 export function CopyButton({ plan }: { plan: Plan }) {
   const [copied, setCopied] = useState(false);
@@ -15,7 +18,7 @@ export function CopyButton({ plan }: { plan: Plan }) {
     try {
       await navigator.clipboard.writeText(text);
       setCopied(true);
-      setTimeout(() => setCopied(false), 3000); // go back to "Copy summary" after 3 seconds
+      setTimeout(() => setCopied(false), COPIED_MESSAGE_MS);
     } catch {
       // The browser blocked clipboard access; there is nothing useful to do.
     }

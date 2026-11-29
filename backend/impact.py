@@ -1,5 +1,5 @@
 """Turn AQI readings and commute choices into numbers people can act on. Pure functions, no network."""
-from config import AQI_BANDS, EMISSION_KG_PER_KM, WORKING_DAYS_PER_MONTH
+from config import AQI_BANDS, EMISSION_KG_PER_KM, TRIPS_PER_DAY, WORKING_DAYS_PER_MONTH
 
 
 def aqi_category(aqi: float) -> str:
@@ -8,8 +8,8 @@ def aqi_category(aqi: float) -> str:
 
 
 def monthly_co2_kg(mode: str, one_way_km: float) -> float:
-    """CO2e of a round-trip commute repeated on every working day of a month, in kg."""
-    return round(EMISSION_KG_PER_KM[mode] * one_way_km * 2 * WORKING_DAYS_PER_MONTH, 1)
+    """CO2e of a commute (to work and back) repeated on every working day of a month, in kg."""
+    return round(EMISSION_KG_PER_KM[mode] * one_way_km * TRIPS_PER_DAY * WORKING_DAYS_PER_MONTH, 1)
 
 
 def commute_impact(mode: str, one_way_km: float) -> dict:

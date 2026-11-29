@@ -7,11 +7,12 @@ import json
 import logging
 import os
 import re
+import threading
 import time
 
 import requests
 
-from config import FALLBACK_TIPS, LANGUAGES, SENSITIVE_TIP
+from config import FALLBACK_TIPS, LANGUAGES, SENSITIVE_TIP, TIER_LIMITS
 
 logger = logging.getLogger(__name__)
 
@@ -37,6 +38,7 @@ Write 3 short, practical tips per list, in {language}. Give no medical advice or
 
 # Recent Gemini answers, so repeated requests do not use up the free quota. Built-in tips are never stored here.
 _cache: dict[str, tuple[float, dict]] = {}
+_cache_lock = threading.Lock()  # the server runs several threads, so changes to the cache must not overlap
 
 
 def _models() -> tuple[str, ...]:
@@ -71,10 +73,8 @@ def _clean(data: dict) -> dict:
 
 
 def _tier(aqi: float) -> str:
-    """Which built-in tip set suits this AQI: 'ok' (up to 100), 'poor' (up to 200) or 'severe'."""
-    if aqi <= 100:
-        return "ok"
-    return "poor" if aqi <= 200 else "severe"
+    """Which built-in tip set suits this AQI: 'ok', 'poor' or 'severe' (see TIER_LIMITS in config)."""
+    return next(name for limit, name in TIER_LIMITS if aqi <= limit)
 
 
 def _fallback(aqi: float, sensitive_group: bool) -> dict:
@@ -88,15 +88,17 @@ def _fallback(aqi: float, sensitive_group: bool) -> dict:
 
 def _cache_get(key: str) -> dict | None:
     """A stored answer that is younger than CACHE_SECONDS, or None."""
-    hit = _cache.get(key)
+    with _cache_lock:
+        hit = _cache.get(key)
     return hit[1] if hit and time.monotonic() - hit[0] < CACHE_SECONDS else None
 
 
 def _cache_put(key: str, tips: dict) -> None:
     """Store an answer, dropping the oldest entry when the cache is full."""
-    if len(_cache) >= CACHE_MAX_ENTRIES:
-        _cache.pop(next(iter(_cache)))
-    _cache[key] = (time.monotonic(), tips)
+    with _cache_lock:
+        if len(_cache) >= CACHE_MAX_ENTRIES:
+            _cache.pop(next(iter(_cache)))
+        _cache[key] = (time.monotonic(), tips)
 
 
 def get_advice(facts: dict) -> dict:

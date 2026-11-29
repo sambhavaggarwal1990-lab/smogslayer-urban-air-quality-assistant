@@ -1,7 +1,7 @@
 """Input validation: what the API accepts and what it refuses."""
 import unittest
 
-from validate import parse_request
+from validate import PlanInputs, parse_request
 
 VALID = {"city": "Delhi", "commute_mode": "car", "one_way_km": 10}
 
@@ -12,12 +12,11 @@ class ParseRequestTests(unittest.TestCase):
             parse_request(data)
 
     def test_valid_request_gets_defaults(self):
-        expected = {"city": "Delhi", "commute_mode": "car", "one_way_km": 10.0, "language": "en",
-                    "sensitive_group": False, "has_purifier": False}
+        expected = PlanInputs("Delhi", "car", 10.0, "en", False, False)
         self.assertEqual(parse_request(VALID), expected)
 
     def test_city_is_trimmed_and_accented_letters_are_allowed(self):
-        self.assertEqual(parse_request({**VALID, "city": "  São Paulo "})["city"], "São Paulo")
+        self.assertEqual(parse_request({**VALID, "city": "  São Paulo "}).city, "São Paulo")
 
     def test_bad_cities_are_rejected(self):
         for city in ("", " ", "A", "x" * 61, "<script>", "Delhi123", "Delhi;DROP", None, 5, ["Delhi"], {"a": 1}):
@@ -37,7 +36,7 @@ class ParseRequestTests(unittest.TestCase):
     def test_distance_limits(self):
         for km in (0, 0.5, 100):
             with self.subTest(ok=km):
-                self.assertEqual(parse_request({**VALID, "one_way_km": km})["one_way_km"], float(km))
+                self.assertEqual(parse_request({**VALID, "one_way_km": km}).one_way_km, float(km))
         for km in (-0.1, 100.1, "10", None, True, False, float("nan"), float("inf"), [5]):
             with self.subTest(bad=km):
                 self.assert_rejected({**VALID, "one_way_km": km})
@@ -45,12 +44,12 @@ class ParseRequestTests(unittest.TestCase):
     def test_checkboxes_need_a_real_true(self):
         for value in ("true", "yes", 1, "on", None):
             with self.subTest(value=value):
-                self.assertFalse(parse_request({**VALID, "sensitive_group": value})["sensitive_group"])
-        self.assertTrue(parse_request({**VALID, "has_purifier": True})["has_purifier"])
+                self.assertFalse(parse_request({**VALID, "sensitive_group": value}).sensitive_group)
+        self.assertTrue(parse_request({**VALID, "has_purifier": True}).has_purifier)
 
     def test_language_choice(self):
         for code in ("en", "hi", "hinglish"):
-            self.assertEqual(parse_request({**VALID, "language": code})["language"], code)
+            self.assertEqual(parse_request({**VALID, "language": code}).language, code)
         for code in ("fr", "", None, ["hi"]):
             with self.subTest(code=code):
                 self.assert_rejected({**VALID, "language": code})

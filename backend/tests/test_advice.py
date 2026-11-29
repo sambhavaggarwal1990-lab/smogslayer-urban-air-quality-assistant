@@ -2,6 +2,7 @@
 import logging
 import os
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from unittest.mock import patch
 
 import requests
@@ -137,6 +138,15 @@ class CacheTests(AdviceTestCase):
         with patch("advice.time.monotonic", side_effect=[0, 5000]):
             advice._cache_put("k", TIPS)
             self.assertIsNone(advice._cache_get("k"))
+
+    def test_the_cache_survives_many_threads_writing_at_once(self):
+        def write(worker):
+            for i in range(200):
+                advice._cache_put(f"{worker}-{i}", TIPS)
+
+        with patch("advice.CACHE_MAX_ENTRIES", 50), ThreadPoolExecutor(8) as pool:
+            list(pool.map(write, range(8)))  # re-raises any error from a worker thread
+        self.assertLessEqual(len(advice._cache), 50)
 
     def test_the_cache_drops_its_oldest_entry_when_full(self):
         with patch("advice.CACHE_MAX_ENTRIES", 2):

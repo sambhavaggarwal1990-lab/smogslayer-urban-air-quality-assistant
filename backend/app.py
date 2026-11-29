@@ -14,7 +14,7 @@ from advice import get_advice
 from air import AirQualityError, fetch_air_quality
 from config import SAFETY_ALERTS
 from impact import aqi_category, commute_impact, outlook
-from validate import parse_request
+from validate import PlanInputs, parse_request
 
 logger = logging.getLogger(__name__)
 
@@ -76,18 +76,18 @@ def health():
     return jsonify(status="ok")
 
 
-def _build_facts(inputs: dict, air: dict, category: str, impact: dict) -> dict:
+def _build_facts(inputs: PlanInputs, air: dict, category: str, impact: dict) -> dict:
     """Everything Gemini is allowed to know. All numbers here were calculated by code, not by the AI."""
     return {
         **air,
         "category": category,
-        "commute_mode": inputs["commute_mode"],
-        "one_way_km": inputs["one_way_km"],
+        "commute_mode": inputs.commute_mode,
+        "one_way_km": inputs.one_way_km,
         "monthly_co2_kg": impact["monthly_co2_kg"],
         "co2_saved_if_switched": impact["switches"],
-        "sensitive_group": inputs["sensitive_group"],
-        "has_purifier": inputs["has_purifier"],
-        "language": inputs["language"],
+        "sensitive_group": inputs.sensitive_group,
+        "has_purifier": inputs.has_purifier,
+        "language": inputs.language,
     }
 
 
@@ -96,7 +96,7 @@ def plan():
     """Return today's air quality, safety alert, 24-hour outlook, commute impact and tips for one household."""
     try:
         inputs = parse_request(request.get_json(silent=True))
-        reading = fetch_air_quality(inputs["city"])
+        reading = fetch_air_quality(inputs.city)
     except ValueError as error:          # bad input or unknown city: the caller can fix it
         return jsonify(error=str(error)), 400
     except AirQualityError as error:     # the data provider is down: not the caller's fault
@@ -105,7 +105,7 @@ def plan():
     air = asdict(reading)
     hours = air.pop("hours")             # the forecast goes into `outlook`, not into the facts for Gemini
     category = aqi_category(reading.aqi)
-    impact = commute_impact(inputs["commute_mode"], inputs["one_way_km"])
+    impact = commute_impact(inputs.commute_mode, inputs.one_way_km)
     return jsonify(
         air={**air, "category": category},
         alert=SAFETY_ALERTS.get(category),  # None when the air is good or moderate

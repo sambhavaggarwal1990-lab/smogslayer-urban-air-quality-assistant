@@ -2,6 +2,9 @@ import type { Plan } from "@/lib/api";
 import { CARD_CLASS } from "../styles";
 import { bandStyle } from "./aqi-bands";
 
+/** An AQI at or above this value fills the whole chart height. */
+const CHART_MAX_AQI = 300;
+
 /** The next 24 hours as a bar chart, plus a sentence naming the best and roughest hour. */
 export function OutlookCard({ outlook }: { outlook: NonNullable<Plan["outlook"]> }) {
   const { hours, best, worst } = outlook;
@@ -15,17 +18,12 @@ export function OutlookCard({ outlook }: { outlook: NonNullable<Plan["outlook"]>
       <div aria-hidden className="flex h-40 items-end gap-1">
         {hours.map((hour) => {
           // A ring marks the best (green) and roughest (red) hour.
-          const ring =
-            hour.label === best.label
-              ? "ring-2 ring-emerald-300"
-              : hour.label === worst.label
-                ? "ring-2 ring-rose-300"
-                : "";
+          const ring = hour.label === best.label ? "ring-2 ring-emerald-300" : hour.label === worst.label ? "ring-2 ring-rose-300" : "";
           return (
             <div
               key={hour.label}
               title={`${hour.label}: AQI ${hour.aqi} (${hour.category})`}
-              style={{ height: `${Math.min(100, Math.round((hour.aqi / 300) * 100))}%` }} // 300 AQI fills the chart
+              style={{ height: `${Math.min(100, Math.round((hour.aqi / CHART_MAX_AQI) * 100))}%` }}
               className={`flex-1 rounded-t-md ${bandStyle(hour.category).bar} ${ring}`}
             />
           );
@@ -33,8 +31,7 @@ export function OutlookCard({ outlook }: { outlook: NonNullable<Plan["outlook"]>
       </div>
 
       <p className="rounded-xl border border-slate-800/80 bg-slate-950/60 p-3.5 text-sm text-slate-200">
-        Best time to be outside: <strong>{best.label}</strong> (AQI {best.aqi}). Roughest:{" "}
-        <strong>{worst.label}</strong> (AQI {worst.aqi}).
+        Best time to be outside: <strong>{best.label}</strong> (AQI {best.aqi}). Roughest: <strong>{worst.label}</strong> (AQI {worst.aqi}).
       </p>
     </section>
   );

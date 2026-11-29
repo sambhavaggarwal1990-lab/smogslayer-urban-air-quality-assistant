@@ -16,13 +16,10 @@ export function ImpactCard({ impact }: { impact: Plan["impact"] }) {
     <section className={CARD_CLASS}>
       <h2 className="text-lg font-bold text-white">Your commute impact</h2>
       <p className="text-sm text-slate-300">
-        Commuting by {MODE_LABEL[impact.mode]} adds roughly{" "}
-        <strong className="text-amber-300">{impact.monthly_co2_kg} kg CO₂ a month</strong>.
+        Commuting by {MODE_LABEL[impact.mode]} adds roughly <strong className="text-amber-300">{impact.monthly_co2_kg} kg CO₂ a month</strong>.
       </p>
 
-      {impact.switches.length === 0 && (
-        <p className="text-sm text-emerald-300">You already use the cleanest option.</p>
-      )}
+      {impact.switches.length === 0 && <p className="text-sm text-emerald-300">You already use the cleanest option.</p>}
 
       {impact.switches.map((option) => (
         <div key={option.mode} className="space-y-1.5">

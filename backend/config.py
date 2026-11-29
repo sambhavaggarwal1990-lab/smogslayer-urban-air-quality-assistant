@@ -29,6 +29,7 @@ EMISSION_KG_PER_KM: dict[str, float] = {
     "walk_or_cycle": 0.0,
 }
 COMMUTE_MODES: tuple[str, ...] = tuple(EMISSION_KG_PER_KM)
+TRIPS_PER_DAY = 2            # to work and back
 WORKING_DAYS_PER_MONTH = 22  # used to turn a daily commute into a monthly figure
 MAX_ONE_WAY_KM = 100         # largest distance the API accepts
 
@@ -53,7 +54,10 @@ SAFETY_ALERTS: dict[str, str] = {
 SENSITIVE_TIP = "Children, older adults and people with asthma should keep outdoor time short and avoid busy roads."
 
 # --- Built-in tips ---------------------------------------------------------------------------------------
-# Shown when Gemini is unavailable. Tiers: "ok" (AQI <= 100), "poor" (<= 200), "severe" (above 200).
+# Which built-in tip set suits an AQI: (highest AQI in the tier, tier name). Names match the FALLBACK_TIPS keys below.
+TIER_LIMITS: tuple[tuple[float, str], ...] = ((100, "ok"), (200, "poor"), (float("inf"), "severe"))
+
+# Shown when Gemini is unavailable, one set per tier above.
 FALLBACK_TIPS: dict[str, dict[str, list[str]]] = {
     "ok": {
         "routine": ["Walk, cycle or take public transport for short trips.", "Avoid idling your engine while you wait."],

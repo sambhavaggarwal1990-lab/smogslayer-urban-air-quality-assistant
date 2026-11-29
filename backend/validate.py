@@ -4,11 +4,24 @@ Free text never reaches the AI model. The city is pattern-checked, everything el
 or a bounded number, which also keeps prompt-injection out of the Gemini prompt.
 """
 import re
+from dataclasses import dataclass
 
 from config import COMMUTE_MODES, LANGUAGE_CODES, MAX_ONE_WAY_KM
 
 # Letters (including accented ones), spaces and . , ' - only; 2 to 60 characters.
 CITY_PATTERN = re.compile(r"[A-Za-z\u00C0-\u024F .,'\-]{2,60}")
+
+
+@dataclass(frozen=True)
+class PlanInputs:
+    """A validated request. Every field has already been checked, so the rest of the code can trust it."""
+
+    city: str
+    commute_mode: str
+    one_way_km: float
+    language: str
+    sensitive_group: bool  # children, older adults or someone with asthma at home
+    has_purifier: bool
 
 
 def _clean_city(value: object) -> str:
@@ -34,16 +47,16 @@ def _distance(value: object) -> float:
     return float(value)
 
 
-def parse_request(data: object) -> dict:
+def parse_request(data: object) -> PlanInputs:
     """Validate the JSON body and return clean inputs, or raise ValueError with a message safe to show."""
     if not isinstance(data, dict):
         raise ValueError("Send a JSON object.")
-    return {
-        "city": _clean_city(data.get("city")),
-        "commute_mode": _choice(data.get("commute_mode"), COMMUTE_MODES, "Choose one of the listed commute modes."),
-        "one_way_km": _distance(data.get("one_way_km")),
-        "language": _choice(data.get("language", "en"), LANGUAGE_CODES, "Choose one of the listed languages."),
+    return PlanInputs(
+        city=_clean_city(data.get("city")),
+        commute_mode=_choice(data.get("commute_mode"), COMMUTE_MODES, "Choose one of the listed commute modes."),
+        one_way_km=_distance(data.get("one_way_km")),
+        language=_choice(data.get("language", "en"), LANGUAGE_CODES, "Choose one of the listed languages."),
         # Checkboxes count as ticked only when they are exactly `true`, never for strings like "yes".
-        "sensitive_group": data.get("sensitive_group") is True,
-        "has_purifier": data.get("has_purifier") is True,
-    }
+        sensitive_group=data.get("sensitive_group") is True,
+        has_purifier=data.get("has_purifier") is True,
+    )

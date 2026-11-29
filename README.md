@@ -32,6 +32,8 @@ SmogSlayer is a GenAI-powered assistant for families and communities facing seve
 - Backend: 70 tests with `python3 -m unittest` (validation, calculations, air data, Gemini handling and the HTTP API, all without network access).
 - Frontend: tests with Vitest and Testing Library (`npm run test`) for the API client, streak, form, results and dashboard flow.
 
+GitHub Actions (`.github/workflows/ci.yml`) runs both test suites and the frontend build on every push.
+
 ## Run locally
 ```
 cd backend

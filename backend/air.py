@@ -10,6 +10,7 @@ AIR_URL = "https://air-quality-api.open-meteo.com/v1/air-quality"
 CACHE_SECONDS = 30 * 60   # how long a city's reading is reused
 TIMEOUT_SECONDS = 8       # per request to Open-Meteo
 FORECAST_HOURS = 24       # how many upcoming hours to keep
+FORECAST_DAYS = 2         # days requested, so a full 24 hours exist even late in the evening
 
 
 class AirQualityError(Exception):
@@ -62,7 +63,7 @@ def _fetch(city: str, cache_window: int) -> AirReading:
 
     data = _get_json(AIR_URL, {
         "latitude": place["latitude"], "longitude": place["longitude"],
-        "current": "us_aqi,pm2_5", "hourly": "us_aqi", "forecast_days": 2, "timezone": "auto",
+        "current": "us_aqi,pm2_5", "hourly": "us_aqi", "forecast_days": FORECAST_DAYS, "timezone": "auto",
     })
     current = data.get("current") or {}
     if current.get("us_aqi") is None or current.get("pm2_5") is None:
